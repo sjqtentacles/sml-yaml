@@ -12,7 +12,11 @@ both **MLton** and **Poly/ML**.
 - Scalars: plain, single-quoted (`'...'`), and double-quoted (`"..."` with
   `\n \t \r \\ \" \0` escapes).
 - Automatic scalar typing: `null` / `~`, `true` / `false`, integers
-  (`IntInf.int`), floats, otherwise a string.
+  (`IntInf.int`), floats, otherwise a string. Integers are arbitrary-precision,
+  so unbounded YAML integers (large ids, millisecond timestamps, …) parse to
+  their exact value and round-trip identically under MLton (fixed-width default
+  `int`) and Poly/ML (fixed-width 63-bit default `int`) — both fixed-width,
+  whereas `IntInf.int` is arbitrary on both.
 - Block mappings (`key: value`) and block sequences (`- item`), nested by
   indentation (any consistent indent width).
 - Flow collections: sequences `[a, b]` and mappings `{k: v}`, arbitrarily

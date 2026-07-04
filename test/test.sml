@@ -213,6 +213,57 @@ struct
                ("arr", Y.Seq [Y.Int 1, Y.Str "two", Y.Bool true]),
                ("obj", Y.Map [("k", Y.Str "v")])]
       val () = checkVal "fromJson o toJson = id" (Y.fromJson (Y.toJson rep), rep)
+
+      (* 9. large integers (lossless, arbitrary precision) *)
+      val () = section "large integers"
+      (* YAML integers are unbounded; `Yaml.Int` carries an `IntInf.int` so any
+         magnitude parses to its exact value and round-trips identically under
+         MLton (fixed-width default `int`) and Poly/ML (fixed-width 63-bit
+         default `int`) -- both fixed-width, whereas `IntInf.int` is arbitrary
+         on both. A naive machine `int` would overflow past ~2^31 under MLton. *)
+      (* > 2^31 (2147483648): exceeds MLton's default 32-bit int range. *)
+      val big32 : IntInf.int = 1700000000000
+      val () = checkParse "parse int > 2^31" ("1700000000000", Y.Int big32)
+      (* a 30-digit integer: far past any fixed-width int on either compiler. *)
+      val big30 : IntInf.int = valOf (IntInf.fromString "123456789012345678901234567890")
+      val () = checkParse "parse 30-digit int"
+                 ("123456789012345678901234567890", Y.Int big30)
+      (* negative large integer parses losslessly too. *)
+      val () = checkParse "parse negative large int"
+                 ("-98765432109876543210", Y.Int (~ (valOf (IntInf.fromString "98765432109876543210"))))
+      (* exact value is preserved (not merely a same-tag Int). *)
+      val () =
+        (case Y.parse "1700000000000" of
+           Y.Int i => checkString "large int exact value"
+                        ("1700000000000", IntInf.toString i)
+         | other => fail "large int exact value"
+                      ("expected Int, got " ^ toDebugString other))
+      (* YAML -> JSON emits the full magnitude, no overflow / truncation. *)
+      val () = checkString "large int to json"
+                 ("123456789012345678901234567890",
+                  Y.toJsonString (Y.Int big30))
+      val () = checkString "large negative int to json"
+                 ("-98765432109876543210",
+                  Y.toJsonString (Y.Int (~ (valOf (IntInf.fromString "98765432109876543210")))))
+      (* YAML text -> parse -> JSON string carries the exact digits through. *)
+      val () = checkString "large int yaml-text to json"
+                 ("{\"id\":1700000000000}",
+                  Y.toJsonString (Y.parse "id: 1700000000000"))
+      (* full bridge round-trip YAML.t -> json -> YAML.t is the identity and
+         does not crash on an arbitrary-precision magnitude. *)
+      val bigDoc =
+        Y.Map [("id", Y.Int big32),
+               ("huge", Y.Int big30),
+               ("nums", Y.Seq [Y.Int big32, Y.Int (~ big30)])]
+      val () = checkVal "large int bridge round-trip"
+                 (Y.fromJson (Y.toJson bigDoc), bigDoc)
+      (* YAML-text -> parse -> toString -> re-parse preserves the exact value. *)
+      val () =
+        let val v = Y.parse "big: 123456789012345678901234567890"
+            val v2 = Y.parse (Y.toString v)
+        in checkVal "large int serialize round-trip"
+             (v2, Y.Map [("big", Y.Int big30)])
+        end
     in
       Harness.run ()
     end
