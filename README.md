@@ -137,6 +137,52 @@ Yaml.toStringIndent 4 (Yaml.parse "a:\n  b: 1")   (* 4-space indentation *)
 val same = Yaml.fromJson (Yaml.toJson doc)
 ```
 
+## Example
+
+`make example` builds and runs [`examples/demo.sml`](examples/demo.sml), which
+parses a block mapping with a nested sequence, re-serializes it at different
+indent widths, parses flow-style input, checks a parse/toString round trip,
+bridges to JSON, and splits a multi-document stream (output is byte-identical
+under MLton and Poly/ML):
+
+```
+Parsed a block mapping with a nested sequence:
+name: Alice
+admin: true
+note: null
+tags:
+  - ml
+  - yaml
+  - parser
+
+Re-serialized with a 4-space indent step:
+name: Alice
+admin: true
+note: null
+tags:
+    - ml
+    - yaml
+    - parser
+
+Flow-style input {a: 1, b: [2, 3], c: {d: 4}} re-serialized:
+a: 1
+b:
+  - 2
+  - 3
+c:
+  d: 4
+
+Round trip (parse (toString doc) reprints identically): OK
+
+JSON bridge:
+  {"name":"Alice","admin":true,"note":null,"tags":["ml","yaml","parser"]}
+
+Multi-document stream "---\na: 1\n---\nb: 2\n---\nc: 3":
+  a: 1
+  b: 2
+  c: 3
+```
+
 ## Testing
 
 ```
