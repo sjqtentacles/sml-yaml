@@ -1,14 +1,16 @@
 (* demo.sml - parse block/flow YAML, re-serialize with different indent
    widths, bridge to JSON, and split a multi-document stream. Deterministic:
-   identical output on every run and both compilers. (No Float scalars here:
-   Yaml.toString formats them via the Basis Real.toString, which is not
-   byte-identical across MLton and Poly/ML.) *)
+   identical output on every run and both compilers, including Float
+   scalars (Yaml.toString formats reals via a shortest-round-trip
+   fixed-decimal search, not the Basis Real.toString, so it stays
+   byte-identical across MLton and Poly/ML). *)
 
 structure Y = Yaml
 
 val doc =
   Y.parse
-    "name: Alice\nadmin: true\nnote: ~\ntags:\n  - ml\n  - yaml\n  - parser"
+    ("name: Alice\nadmin: true\nnote: ~\nscore: 3.5\n"
+     ^ "tags:\n  - ml\n  - yaml\n  - parser")
 
 val () = print "Parsed a block mapping with a nested sequence:\n"
 val () = print (Y.toString doc)   (* toString already ends in a newline *)

@@ -150,6 +150,7 @@ Parsed a block mapping with a nested sequence:
 name: Alice
 admin: true
 note: null
+score: 3.5
 tags:
   - ml
   - yaml
@@ -159,6 +160,7 @@ Re-serialized with a 4-space indent step:
 name: Alice
 admin: true
 note: null
+score: 3.5
 tags:
     - ml
     - yaml
@@ -175,7 +177,7 @@ c:
 Round trip (parse (toString doc) reprints identically): OK
 
 JSON bridge:
-  {"name":"Alice","admin":true,"note":null,"tags":["ml","yaml","parser"]}
+  {"name":"Alice","admin":true,"note":null,"score":3.5,"tags":["ml","yaml","parser"]}
 
 Multi-document stream "---\na: 1\n---\nb: 2\n---\nc: 3":
   a: 1
