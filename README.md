@@ -1,5 +1,7 @@
 # sml-yaml
 
+[![CI](https://github.com/sjqtentacles/sml-yaml/actions/workflows/ci.yml/badge.svg)](https://github.com/sjqtentacles/sml-yaml/actions/workflows/ci.yml)
+
 Subset YAML 1.2 parser (block + flow, multi-doc) in pure Standard ML.
 
 The value type mirrors [`sml-json`](https://github.com/sjqtentacles/sml-json)'s
