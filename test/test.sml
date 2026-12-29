@@ -157,7 +157,7 @@ struct
                            ("scores", Y.Seq [Y.Int 1, Y.Int 2])])])
       val () = roundtrip "rt-empty-seq" (Y.Seq [])
       val () = roundtrip "rt-empty-map" (Y.Map [])
-      val () = checkRaises "err-empty-flow-val" (fn () => Y.parse "{a: }")
+      val () = checkParse "empty-flow-val" ("{a: }", Y.Map [("a", Y.Null)])
       val () = checkRaises "err-unterminated-dq" (fn () => Y.parse "\"oops")
       val () = checkRaises "err-unterminated-sq" (fn () => Y.parse "'oops")
       val () = checkRaises "err-unterminated-flow-seq" (fn () => Y.parse "[1, 2")
@@ -362,6 +362,20 @@ struct
       val () = checkParse "key without value"
                  ("{a, b: 1, c}", Y.Map [("a", Y.Null), ("b", Y.Int 1), ("c", Y.Null)])
       val () = checkParse "comma in quoted key" ("{\"a, b\": 1}", Y.Map [("a, b", Y.Int 1)])
+      val () = checkParse "empty values in a flow mapping"
+                 ("{a:, 'b' : , c: 1, d:}",
+                  Y.Map [("a", Y.Null), ("b", Y.Null), ("c", Y.Int 1), ("d", Y.Null)])
+      val () = checkParse "nested empty flow value"
+                 ("k: [{a: }, 1]",
+                  Y.Map [("k", Y.Seq [Y.Map [("a", Y.Null)], Y.Int 1])])
+      val () = checkRaises "missing flow mapping entry" (fn () => Y.parse "{a: , , b}")
+      val () = checkRaises "missing flow sequence entry" (fn () => Y.parse "[a, , b]")
+      val () = checkRaises "flow value cut short" (fn () => Y.parse "{a: ")
+      val () = checkParse "? directly before a colon is a plain key"
+                 ("?: a\nb: {?: 1}",
+                  Y.Map [("?", Y.Str "a"), ("b", Y.Map [("?", Y.Int 1)])])
+      val () = checkRaises "? then a space is a complex key" (fn () => Y.parse "? : a")
+      val () = checkRaises "? alone in a flow mapping" (fn () => Y.parse "{?}")
       val () = checkParse "single pair" ("[a: 1]", Y.Seq [Y.Map [("a", Y.Int 1)]])
       val () = checkParse "pairs among values"
                  ("[x, a: [b: 1], \"c\":2, d: ]",

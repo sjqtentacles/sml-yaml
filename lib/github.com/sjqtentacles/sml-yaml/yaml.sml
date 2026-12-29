@@ -465,7 +465,7 @@ struct
         in
           if jk < n andalso String.sub (s, jk) = #":" then
             let
-              val key = flowKeyString (trim ktok)
+              val key = flowKeyString (ktok, true)
               val jv = skipWsAt (s, jk + 1)
               val (v, j) =
                 if jv < n andalso charIn (s, [#",", #"]"]) jv then (Null, jv)
@@ -485,10 +485,15 @@ struct
           else
             let
               val (ktok, jk) = readFlowToken (s, i, charIn (s, [#":", #",", #"}"]))
-              val key = flowKeyString (trim ktok)
-              (* a key without `:` has a null value *)
+              val colon = jk < n andalso String.sub (s, jk) = #":"
+              val key = flowKeyString (ktok, colon)
+              (* a key without `:`, or with nothing after it, has a null value *)
               val (v, jv) =
-                if jk < n andalso String.sub (s, jk) = #":" then flowValue (s, jk + 1)
+                if colon then
+                  let val jv = skipWsAt (s, jk + 1) in
+                    if jv < n andalso charIn (s, [#",", #"}"]) jv then (Null, jv)
+                    else flowValue (s, jv)
+                  end
                 else (Null, jk)
               val jv = skipWsAt (s, jv)
             in
@@ -507,17 +512,21 @@ struct
       end
     end
 
-  (* A flow/mapping key as a string; decode quotes but keep scalars textual. *)
-  and flowKeyString s =
-    if s = "" then err "empty key in flow mapping"
-    else
-      let val c0 = String.sub (s, 0) in
-        if c0 = #"\"" then parseDoubleQuoted s
-        else if c0 = #"'" then parseSingleQuoted s
-        else if c0 = #"[" orelse c0 = #"{" then
-          err ("complex keys are not supported: " ^ s)
-        else (checkPlain s; s)
-      end
+  (* A flow/mapping key as a string; decode quotes but keep scalars textual.
+     `colon` says whether a `:` follows `raw`: directly after a `?` it makes the
+     `?` a plain key instead of the complex-key indicator. *)
+  and flowKeyString (raw, colon) =
+    let
+      val s = trim raw
+      val c0 = if s = "" then err "empty key in flow mapping" else String.sub (s, 0)
+    in
+      if c0 = #"\"" then parseDoubleQuoted s
+      else if c0 = #"'" then parseSingleQuoted s
+      else if c0 = #"[" orelse c0 = #"{" then
+        err ("complex keys are not supported: " ^ s)
+      else if colon andalso raw = "?" then s
+      else (checkPlain s; s)
+    end
 
   (* Parse a whole string as a flow value, requiring all input consumed. *)
   fun parseFlow s =
@@ -672,8 +681,7 @@ struct
                   NONE => err ("expected 'key: value' but got: " ^ t)
                 | SOME ci =>
                     let
-                      val keyRaw = trim (String.substring (t, 0, ci))
-                      val key = flowKeyString keyRaw
+                      val key = flowKeyString (String.substring (t, 0, ci), true)
                       val valRaw =
                         if ci + 1 >= String.size t then ""
                         else trim (String.extract (t, ci + 1, NONE))

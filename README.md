@@ -24,7 +24,7 @@ both **MLton** and **Poly/ML**.
   indentation (any consistent indent width; tabs are an error). A sequence may
   sit at the same indent as its key.
 - Flow collections: sequences `[a, b]` and mappings `{k: v}`, arbitrarily
-  nested, with single-pair entries `[k: v]` and valueless keys `{k}`.
+  nested, with single-pair entries `[k: v]` and keys without a value, `{k}` or `{k: }`.
 - A mapping that repeats a key is an error.
 - `#` comments to end of line (respecting quotes).
 - `---` document separators via `parseAll`.
