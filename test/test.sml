@@ -440,6 +440,12 @@ struct
                             (fn () => Y.toStringIndent n nested))
                  [0, ~1]
       val () = checkVal "indent step 1 re-parses" (Y.parse (Y.toStringIndent 1 nested), nested)
+      (* Poly/ML 5.9.2 reads these decimals as half their value. *)
+      val () = text "2^63" ("9223372036854775808.0", Y.Float (Math.pow (2.0, 63.0)))
+      val () = text "2^-52" ("2.220446049250313e-16", Y.Float (Math.pow (2.0, ~52.0)))
+      val () = check "reads 2.220446049250313e-16 exactly"
+                 (case Y.parse "2.220446049250313e-16" of
+                    Y.Float r => Real.== (r, Math.pow (2.0, ~52.0)) | _ => false)
     in
       Harness.run ()
     end

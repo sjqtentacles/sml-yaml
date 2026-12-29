@@ -220,6 +220,30 @@ struct
                  then String.extract (s, 1, NONE) else s
     in ss <> "" andalso CharVector.all Char.isDigit ss end
 
+  (* Real.fromString, but right on Poly/ML 5.9.2 for arm64 too: that returns
+     half the value of many decimals that round to a power of two, such as
+     2.220446049250313E~16 or 9223372036854775808.0. Text cut to 3 significant
+     digits is not misread and is at most 1% low, which is enough to tell. Where
+     Real.fromString is right this changes nothing. *)
+  fun realFromString s =
+    case Real.fromString s of
+      NONE => NONE
+    | SOME r =>
+        if not (Real.== (Real.abs (#man (Real.toManExp r)), 0.5)) then SOME r
+        else
+          let
+            fun cut (_, []) = []
+              | cut (n, c :: cs) =
+                  if c = #"e" orelse c = #"E" then c :: cs
+                  else if not (Char.isDigit c) orelse (n = 0 andalso c = #"0")
+                  then c :: cut (n, cs)
+                  else (if n < 3 then c else #"0") :: cut (n + 1, cs)
+          in
+            case Real.fromString (String.implode (cut (0, String.explode s))) of
+              SOME low => if Real.abs low > 1.5 * Real.abs r then SOME (2.0 * r) else SOME r
+            | NONE => SOME r
+          end
+
   (* The core-schema float form, matched against the whole string:
        [-+]? ( \. [0-9]+ | [0-9]+ ( \. [0-9]* )? ) ( [eE] [-+]? [0-9]+ )?
      The digits are handed to `Real.fromString` in the one shape it reads
@@ -246,7 +270,7 @@ struct
           val e = if Substring.size e > 6 then "999999" else orZero e
           val text = orZero whole ^ "." ^ orZero frac
                      ^ "E" ^ (if eneg then "~" else "") ^ e
-        in Option.map (fn r => if neg then Real.~ r else r) (Real.fromString text) end
+        in Option.map (fn r => if neg then Real.~ r else r) (realFromString text) end
     in
       if Substring.isEmpty whole andalso Substring.isEmpty frac then NONE
       else
@@ -811,7 +835,7 @@ struct
         if n > 17 then NONE
         else
           let val s = Real.fmt (StringCvt.FIX (SOME n)) a
-          in case Real.fromString s of
+          in case realFromString s of
                  SOME a' => if Real.== (a', a) then SOME s else fixed (n + 1)
                | NONE => fixed (n + 1)
           end
@@ -819,7 +843,7 @@ struct
         let val s = Real.fmt (StringCvt.SCI (SOME n)) a
         in
           if n >= 16 then s
-          else case Real.fromString s of
+          else case realFromString s of
                  SOME a' => if Real.== (a', a) then s else scientific (n + 1)
                | NONE => scientific (n + 1)
         end
