@@ -12,23 +12,26 @@ both **MLton** and **Poly/ML**.
 ## Features
 
 - Scalars: plain, single-quoted (`'...'`), and double-quoted (`"..."` with
-  `\n \t \r \\ \" \0` escapes).
+  the YAML 1.2 escapes, including `\xHH`, `\uHHHH` with surrogate pairs and
+  `\UHHHHHHHH`, decoded to UTF-8; an unknown escape is an error).
 - Automatic scalar typing: `null` / `~`, `true` / `false`, integers
-  (`IntInf.int`), floats, otherwise a string. Integers are arbitrary-precision,
+  (`IntInf.int`), floats (also `.inf`, `-.inf`, `.nan`), otherwise a string. Integers are arbitrary-precision,
   so unbounded YAML integers (large ids, millisecond timestamps, …) parse to
   their exact value and round-trip identically under MLton (fixed-width default
   `int`) and Poly/ML (fixed-width 63-bit default `int`) — both fixed-width,
   whereas `IntInf.int` is arbitrary on both.
 - Block mappings (`key: value`) and block sequences (`- item`), nested by
-  indentation (any consistent indent width).
+  indentation (any consistent indent width; tabs are an error). A sequence may
+  sit at the same indent as its key.
 - Flow collections: sequences `[a, b]` and mappings `{k: v}`, arbitrarily
-  nested.
+  nested, with single-pair entries `[k: v]` and keys without a value, `{k}` or `{k: }`.
+- A mapping that repeats a key is an error.
 - `#` comments to end of line (respecting quotes).
 - `---` document separators via `parseAll`.
 - A re-parseable serializer (`toString`).
 
 Not supported (by design): anchors/aliases, tags, block scalars (`|` / `>`),
-and complex (non-string) keys.
+complex (non-string) keys, and `%` directives. Each is a parse error.
 
 ## Installation
 
@@ -126,7 +129,8 @@ verbatim: `null`→`JNull`, `true`/`false`→`JBool`, integers→`JInt`,
 floats→`JFloat`, strings→`JStr`; sequences→`JArr` (arrays) and mappings→`JObj`
 (objects, key order preserved). `jsonToString` emits compact JSON with no
 insignificant whitespace (integer/string output is byte-identical across
-compilers). `toStringIndent n` is `toString` with `n` spaces per nesting level.
+compilers); NaN and the infinities become `null`. `toStringIndent n` is
+`toString` with `n` spaces per nesting level (`n >= 1`).
 
 ```sml
 val doc = Yaml.parse "name: Alice\nage: 30\nactive: true\ntags:\n  - x\n  - y\nnote: ~"
